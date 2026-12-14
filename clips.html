@@ -2,7 +2,7 @@
 <html><head><meta charset="utf-8">
 <style>
 @font-face{font-family:Mont;src:url(node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2);font-weight:800}
-@font-face{font-family:Cinz;src:url(node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Cinz;src:url(node_modules/@fontsource/gloock/files/gloock-latin-400-normal.woff2);font-weight:700}
 html,body{margin:0;background:#000}
 </style></head><body>
 <canvas id="out" width="1080" height="1920"></canvas>
@@ -76,7 +76,7 @@ const CLIPS = {
   }, post(t) {
     if (t > 16.4) { const a = ease((t - 16.4) / 0.8); g.fillStyle = `rgba(6,2,16,${0.86 * a})`; g.fillRect(0, 0, W, H);
       g.globalAlpha = a; g.save(); g.translate(W / 2, 820); g.fillStyle = '#b3122a'; g.shadowColor = '#ff2a4a'; g.shadowBlur = 50; g.beginPath(); g.ellipse(0, 70, 200, 34, 0, 0, 7); g.fill(); rr(g, -110, -150, 220, 220, 22); g.fill(); g.shadowBlur = 0; g.fillStyle = '#3a0610'; g.fillRect(-110, 30, 220, 30); g.restore();
-      g.textAlign = 'center'; g.fillStyle = '#e8b65a'; g.font = '700 52px Cinz'; g.fillText('CASE #1', W / 2, 1040); g.font = '700 74px Cinz'; g.fillText('THE MAN IN', W / 2, 1140); g.fillText('THE RED HAT', W / 2, 1230); g.globalAlpha = 1; }
+      g.textAlign = 'center'; g.fillStyle = '#f2a93b'; g.font = '700 50px Cinz'; g.fillText('Case 1', W / 2, 1040); g.fillStyle = '#fff6e4'; g.font = '700 92px Cinz'; g.fillText('The Man in', W / 2, 1150); g.fillText('the Red Hat', W / 2, 1250); g.globalAlpha = 1; }
   } },
 };
 window.CLIPS = CLIPS;
@@ -89,7 +89,7 @@ window.frame = (t) => {
   fog(t);
   layers.forEach(f => f());
   vignette();
-  g.textAlign = 'center'; g.fillStyle = 'rgba(232,182,90,.85)'; g.font = '700 40px Cinz'; g.fillText('MIDNIGHT CASE CLUB', W / 2, 140);
+  g.textAlign = 'center'; g.fillStyle = 'rgba(255,246,228,.85)'; g.font = '700 44px Cinz'; g.fillText('Midnight Case Club', W / 2, 140);
   if (C.post) C.post(t);
   fade(t, C.dur);
   return out.toDataURL('image/jpeg', 0.86);
