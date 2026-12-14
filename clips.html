@@ -1,0 +1,98 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Mont;src:url(node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:Cinz;src:url(node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2);font-weight:700}
+html,body{margin:0;background:#000}
+</style></head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import { renderer, scene, cam, proj, lamps } from './bar3d.js';
+import { character, NELL, OSCAR, PRIYA_N, TEDDY, rr } from './chars.js';
+import { ENV } from './env.js';
+await document.fonts.load('700 40px Cinz'); await document.fonts.load('800 20px Mont');
+const W = 1080, H = 1920;
+const out = document.getElementById('out'), g = out.getContext('2d');
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => { x = cl(x); return 1 - Math.pow(1 - x, 3); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const talkOf = (name, start, t) => { const e = ENV[name]; if (!e) return 0; const i = Math.floor((t - start) * 30); return (i >= 0 && i < e.length) ? e[i] : 0; };
+
+const CAMS = {
+  main: (t) => { const k = cl(t / 8); return { p: [1.0 - 0.3 * k, 1.8, 5.0 - 0.7 * k], l: [-0.6, 1.6, -1.2] }; },
+  case: (t) => { const k = cl(t / 6); return { p: [-1.15 - 0.15 * k, 1.75, 0.7 - 0.3 * k], l: [-1.9, 1.38, -1.1] }; },
+  mirrorcam: (t) => ({ p: [1.6, 1.65, 2.6], l: [0.3, 2.2, -3.0] }),
+  two: (t) => { const k = cl(t / 8); return { p: [0.6 - 0.2 * k, 1.8, 5.4 - 0.5 * k], l: [-0.4, 1.55, -1.2] }; },
+};
+function render3d(t, camName, tc) {
+  const c = CAMS[camName](tc); cam.position.set(...c.p); cam.lookAt(...c.l);
+  lamps.forEach((L, i) => { L.intensity = 6 + Math.sin(t * 7 + i * 2) * 0.25 + (Math.sin(t * 23 + i) > 0.97 ? -1.5 : 0); });
+  renderer.render(scene, cam); return renderer.domElement;
+}
+function person(c, wx, wz, opts, t) {
+  const [fx, fy] = proj(wx, 0, wz), [, hy] = proj(wx, 1.72 * (c.h || 1), wz);
+  const S = (fy - hy) / 3.2;
+  const rim = g.createRadialGradient(fx, fy - (fy - hy) * 0.55, 0, fx, fy - (fy - hy) * 0.55, (fy - hy) * 0.75); rim.addColorStop(0, 'rgba(255,190,110,.22)'); rim.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = rim; g.fillRect(0, 0, W, H);
+  character(g, c, fx + (opts.dx || 0), fy, S, Object.assign({ t }, opts));
+}
+function fog(t) { for (let i = 0; i < 3; i++) { const fx = ((t * 30 + i * 400) % 1600) - 300; const gr = g.createRadialGradient(fx, 1500 + i * 90, 0, fx, 1500 + i * 90, 420); gr.addColorStop(0, 'rgba(155,107,255,.16)'); gr.addColorStop(1, 'rgba(155,107,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } }
+function vignette() { const vg = g.createRadialGradient(W / 2, H * 0.48, H * 0.3, W / 2, H * 0.5, H * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,2,20,.75)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
+function fade(t, dur) { const a = Math.max(1 - cl(t / 0.4), cl((t - (dur - 0.4)) / 0.4)); if (a > 0) { g.fillStyle = `rgba(6,2,16,${a})`; g.fillRect(0, 0, W, H); } }
+function suspectClip(char, audio, expr, arms, extra = {}) {
+  return { dur: 0.5 + (ENV[audio].length / 30) + 0.7, audio: [[audio, 0.5]], draw(t) { this.cam = 'main'; return [() => person(char, 0.05, 0.7, Object.assign({ expr, armL: arms[0], armR: arms[1], talk: talkOf(audio, 0.5, t), look: -1 }, extra), t)]; } };
+}
+const CLIPS = {
+  mirror: { dur: 5, audio: [], draw(t) { this.cam = 'mirrorcam'; this.tc = 0; return [() => { const [x0, y0] = proj(-2.5, 3.85, -3.0), [x1, y1] = proj(2.9, 1.66, -3.0); g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip(); g.globalAlpha = 0.62; g.filter = 'blur(1.2px)'; const [fx, fy] = proj(0.35, 0.95, -2.98), [, hy] = proj(0.35, 2.67, -2.98); character(g, TEDDY, fx, fy, (fy - hy) / 3.2, { t: 2, expr: 'guilty', armL: 'chest', armR: 'down', look: 1, noShadow: true }); g.restore(); }]; } },
+  casestill: { dur: 5, audio: [], draw(t) { this.cam = 'case'; this.tc = 3; return []; } },
+  intro: { dur: 25.6, audio: [['nell_intro', 0.6]], draw(t) {
+    const tk = talkOf('nell_intro', 0.6, t);
+    if (t > 8.1 && t < 14.4) { this.cam = 'case'; this.tc = t - 8.1; return []; }
+    this.cam = 'main'; this.tc = t;
+    const enter = ease(t / 1.2);
+    return [() => person(NELL, 0.05, 0.7, { expr: t < 1.4 ? 'curious' : (t > 20 ? 'smug' : 'neutral'), armL: 'hip', armR: t > 14.4 ? 'point' : 'chest', hold: t < 14.4 ? 'watch' : null, holdSide: 'R', talk: tk, look: -1, dx: (1 - enter) * 420 }, t)];
+  } },
+  oscar_1: suspectClip(OSCAR, 'oscar_1', 'neutral', ['hip', 'down']),
+  oscar_2: suspectClip(OSCAR, 'oscar_2', 'angry', ['cross', 'cross']),
+  oscar_3: suspectClip(OSCAR, 'oscar_3', 'shock', ['up', 'chest']),
+  priya_1: suspectClip(PRIYA_N, 'priya_1', 'happy', ['down', 'phone'], { hold: 'phone', holdSide: 'R', screen: 'call' }),
+  priya_2: suspectClip(PRIYA_N, 'priya_2', 'curious', ['hip', 'face']),
+  priya_3: suspectClip(PRIYA_N, 'priya_3', 'excited', ['down', 'phone'], { hold: 'phone', holdSide: 'R', screen: 'call' }),
+  teddy_1: suspectClip(TEDDY, 'teddy_1', 'smug', ['hip', 'down']),
+  teddy_2: suspectClip(TEDDY, 'teddy_2', 'smug', ['cross', 'cross']),
+  teddy_3: suspectClip(TEDDY, 'teddy_3', 'guilty', ['face', 'down']),
+  nell_wrong: suspectClip(NELL, 'nell_wrong', 'neutral', ['cross', 'cross']),
+  reveal: { dur: 23.2, audio: [['nell_reveal', 0.6]], draw(t) {
+    this.cam = 'two'; this.tc = t;
+    const tk = talkOf('nell_reveal', 0.6, t), ted = ease((t - 14.2) / 0.8);
+    const L = [() => person(NELL, 0.55, 0.75, { expr: t > 20.6 ? 'sad' : 'smug', armL: 'hip', armR: t > 14.2 ? 'point' : 'chest', hold: 'watch', holdSide: 'R', talk: tk, look: -1 }, t)];
+    if (t > 14.2) L.unshift(() => person(TEDDY, -1.15, 0.35, { expr: 'guilty', armL: 'face', armR: 'down', dx: (1 - ted) * -500 }, t));
+    return L;
+  } },
+  ending: { dur: 19.5, audio: [['ring', 1.0], ['nell_ashby', 2.9], ['arthur_call', 4.7], ['nell_case', 13.2]], draw(t) {
+    this.cam = 'main'; this.tc = t + 8;
+    const onPhone = t > 2.4 && t < 13.0;
+    const L = [() => person(NELL, 0.05, 0.7, { expr: t < 1.0 ? 'smile' : (t < 6.4 ? 'curious' : 'shock'), armL: 'hip', armR: onPhone ? 'phone' : 'chest', hold: onPhone ? 'phone' : 'watch', holdSide: 'R', screen: 'call', talk: talkOf('nell_ashby', 2.9, t) + talkOf('nell_case', 13.2, t), look: -1 }, t)];
+    return L;
+  }, post(t) {
+    if (t > 16.4) { const a = ease((t - 16.4) / 0.8); g.fillStyle = `rgba(6,2,16,${0.86 * a})`; g.fillRect(0, 0, W, H);
+      g.globalAlpha = a; g.save(); g.translate(W / 2, 820); g.fillStyle = '#b3122a'; g.shadowColor = '#ff2a4a'; g.shadowBlur = 50; g.beginPath(); g.ellipse(0, 70, 200, 34, 0, 0, 7); g.fill(); rr(g, -110, -150, 220, 220, 22); g.fill(); g.shadowBlur = 0; g.fillStyle = '#3a0610'; g.fillRect(-110, 30, 220, 30); g.restore();
+      g.textAlign = 'center'; g.fillStyle = '#e8b65a'; g.font = '700 52px Cinz'; g.fillText('CASE #1', W / 2, 1040); g.font = '700 74px Cinz'; g.fillText('THE MAN IN', W / 2, 1140); g.fillText('THE RED HAT', W / 2, 1230); g.globalAlpha = 1; }
+  } },
+};
+window.CLIPS = CLIPS;
+window.setup = (name) => { window.CLIP = CLIPS[name]; window.DURATION = CLIPS[name].dur; return { dur: CLIPS[name].dur, audio: CLIPS[name].audio }; };
+window.frame = (t) => {
+  const C = window.CLIP; C.cam = 'main'; C.tc = t;
+  const layers = C.draw(t);
+  const c3 = render3d(t, C.cam, C.tc ?? t);
+  g.drawImage(c3, 0, 0, W, H);
+  fog(t);
+  layers.forEach(f => f());
+  vignette();
+  g.textAlign = 'center'; g.fillStyle = 'rgba(232,182,90,.85)'; g.font = '700 40px Cinz'; g.fillText('MIDNIGHT CASE CLUB', W / 2, 140);
+  if (C.post) C.post(t);
+  fade(t, C.dur);
+  return out.toDataURL('image/jpeg', 0.86);
+};
+window.ready = true;
+</script></body></html>
