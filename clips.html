@@ -79,6 +79,10 @@ const CLIPS = {
       g.textAlign = 'center'; g.fillStyle = '#f2a93b'; g.font = '700 50px Cinz'; g.fillText('Case 1', W / 2, 1040); g.fillStyle = '#fff6e4'; g.font = '700 92px Cinz'; g.fillText('The Man in', W / 2, 1150); g.fillText('the Red Hat', W / 2, 1250); g.globalAlpha = 1; }
   } },
 };
+CLIPS.cover0 = { dur: 5, audio: [], nowm: true, draw(t) { this.cam = 'main'; this.tc = 6; return [() => person(NELL, 0.05, 0.7, { expr: 'curious', armL: 'hip', armR: 'chest', hold: 'watch', holdSide: 'R', look: -1 }, t)]; } };
+CLIPS.cover1 = { dur: 5, audio: [], nowm: true, draw(t) { this.cam = 'case'; this.tc = 3; return []; }, post(t) {
+  g.fillStyle = 'rgba(6,2,16,.62)'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W / 2, 760); g.fillStyle = '#b3122a'; g.shadowColor = '#ff2a4a'; g.shadowBlur = 60; g.beginPath(); g.ellipse(0, 70, 200, 34, 0, 0, 7); g.fill(); rr(g, -110, -150, 220, 220, 22); g.fill(); g.shadowBlur = 0; g.fillStyle = '#3a0610'; g.fillRect(-110, 30, 220, 30); g.restore(); } };
 window.CLIPS = CLIPS;
 window.setup = (name) => { window.CLIP = CLIPS[name]; window.DURATION = CLIPS[name].dur; return { dur: CLIPS[name].dur, audio: CLIPS[name].audio }; };
 window.frame = (t) => {
@@ -89,7 +93,7 @@ window.frame = (t) => {
   fog(t);
   layers.forEach(f => f());
   vignette();
-  g.textAlign = 'center'; g.fillStyle = 'rgba(255,246,228,.85)'; g.font = '700 44px Cinz'; g.fillText('Midnight Case Club', W / 2, 140);
+  if (!C.nowm) { g.textAlign = 'center'; g.fillStyle = 'rgba(255,246,228,.85)'; g.font = '700 44px Cinz'; g.fillText('Midnight Case Club', W / 2, 140); }
   if (C.post) C.post(t);
   fade(t, C.dur);
   return out.toDataURL('image/jpeg', 0.86);
